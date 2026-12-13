@@ -23,7 +23,7 @@ button:focus-visible{outline:3px solid #5ec8f2;outline-offset:2px}
 main{position:relative;display:flex;flex-direction:column;min-height:0}
 #stage{flex:1;width:100%;min-height:0;display:block;overflow:visible}
 #tray{display:flex;justify-content:center;align-items:center;gap:clamp(12px,3vw,32px);flex-wrap:wrap;background:var(--tray);border-top:6px dashed #fff;padding:14px 16px 18px;min-height:140px}
-.piece{width:clamp(84px,11vw,112px);aspect-ratio:1;border-radius:50%;background:#fff;border:6px solid #ff9ac4;display:grid;place-items:center;font-size:clamp(46px,6.4vw,64px);line-height:1;box-shadow:0 6px 0 #ff8ab8;touch-action:none;transition:opacity .2s,transform .2s;overflow:hidden}
+.piece{width:clamp(96px,12vw,124px);aspect-ratio:1;border-radius:50%;background:#fff;border:6px solid #ff9ac4;display:grid;place-items:center;font-size:clamp(56px,7vw,72px);line-height:1;box-shadow:0 6px 0 #ff8ab8;touch-action:none;transition:opacity .2s,transform .2s;overflow:hidden}
 .piece img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .piece.lift{opacity:.25;transform:scale(.9)}
 .piece.used{visibility:hidden}
@@ -60,7 +60,7 @@ main{position:relative;display:flex;flex-direction:column;min-height:0}
   <button id="cfg" type="button">せってい</button>
 </header>
 <main>
-  <p class="hint">みぎの かんらんしゃと おなじ じゅんばんに なるように えを いれてね</p>
+  <p class="hint"><svg width="22" height="22" viewBox="-12 -12 24 24" style="vertical-align:-3px"><path d="M0-11L2.9-4 10.5-3.4 4.7 1.5 6.5 8.9 0 5 -6.5 8.9 -4.7 1.5 -10.5-3.4 -2.9-4Z" fill="#ffc400"/></svg> ほしの えから じゅんばんに みて、ひだりと おなじに なるように えを いれてね</p>
   <svg id="stage" viewBox="0 0 1000 610" preserveAspectRatio="xMidYMid meet" aria-label="観覧車"></svg>
   <div id="tray" aria-label="のこりの え"></div>
 </main>
@@ -90,11 +90,11 @@ main{position:relative;display:flex;flex-direction:column;min-height:0}
 
 <script>
 {
-const VERSION="2026.12.13-0256";
+const VERSION="2026.12.13-0304";
 const $=id=>document.getElementById(id);
-const EMOJI=['🐰','🐱','🐶','🐻','🐼','🦄','🍓','🍰','🌸','🌈','⭐','🎀','🍭','🐥','🦋','🍎','🐸','🐧','🍩','🌻','🐹','🍒'];
+const EMOJI=['🐰','🐱','🐶','🐻','🐼','🦄','🍓','🍰','🌸','🌈','🐨','🎀','🍭','🐥','🦋','🍎','🐸','🐧','🍩','🌻','🐹','🍒'];
 const COLORS=['#ff7aa8','#ffb347','#ffd93b','#7bd389','#5ec8f2','#a68bf0','#ff9ad5','#45d6b8'];
-const R=175,CY=262,CX=[250,750],REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=185,CY=210,CX=[750,250],REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store={get(k,d){try{const v=localStorage.getItem('kanransha-'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('kanransha-'+k,JSON.stringify(v));return true}catch{return false}}};
 
 let N=store.get('n',6),photos=store.get('photos',[]),stars=store.get('stars',0);
@@ -105,21 +105,28 @@ const mod=(a,n)=>(a%n+n)%n;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- 描画 ---------- */
+const GR=60,GY=72,WR=49,START=0; /* ゴンドラ半径・中心の高さ・窓の半径・起点の絵 */
 function content(it){
   return it.t==='img'
-    ?`<image href="${esc(it.v)}" x="-33" y="19" width="66" height="66" clip-path="url(#cp)" preserveAspectRatio="xMidYMid slice"/>`
-    :`<text class="em" x="0" y="54" font-size="46">${it.v}</text>`;
+    ?`<image href="${esc(it.v)}" x="${-WR+2}" y="${GY-WR+2}" width="${2*WR-4}" height="${2*WR-4}" clip-path="url(#cp)" preserveAspectRatio="xMidYMid slice"/>`
+    :`<text class="em" x="0" y="${GY+2}" font-size="64">${it.v}</text>`;
+}
+function star(x,y,r){
+  let d='';for(let j=0;j<10;j++){const a=(j*36-90)*Math.PI/180,q=j%2?r*.45:r;d+=(j?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}
+  return `<path d="${d}Z" fill="#ffc400" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
 }
 function cabin(w,i,color,inner){
-  return `<g id="g${w}-${i}"><line x1="0" y1="0" x2="0" y2="12" stroke="#8a6a8e" stroke-width="4"/>
+  const mark=i===START;
+  return `<g id="g${w}-${i}"><line x1="0" y1="0" x2="0" y2="12" stroke="#8a6a8e" stroke-width="5"/>
   <g class="cab" id="c${w}-${i}">
-    <path d="M-30 14 Q0 2 30 14 L30 18 L-30 18Z" fill="${color}"/>
-    <circle cx="0" cy="52" r="44" fill="${color}" stroke="#fff" stroke-width="4"/>
-    <circle class="win" cx="0" cy="52" r="35" fill="#fff" stroke="#ffffffaa" stroke-width="2"/>
+    <path d="M-40 15 Q0 0 40 15 L40 20 L-40 20Z" fill="${color}"/>
+    <circle cx="0" cy="${GY}" r="${GR}" fill="${color}" stroke="${mark?'#ffc400':'#fff'}" stroke-width="${mark?10:5}"/>
+    <circle class="win" cx="0" cy="${GY}" r="${WR}" fill="#fff" stroke="#ffffffaa" stroke-width="2"/>
     <g id="i${w}-${i}">${inner}</g>
+    ${mark?star(GR*.72,GY-GR*.72,20):''}
   </g></g>`;
 }
-function emptyMark(){return `<circle cx="0" cy="52" r="27" fill="none" stroke="#ffb3d1" stroke-width="4" stroke-dasharray="7 7"/><text x="0" y="53" text-anchor="middle" dominant-baseline="central" font-size="30" font-weight="800" fill="#ffb3d1">?</text>`}
+function emptyMark(){return `<circle cx="0" cy="${GY}" r="${WR-10}" fill="none" stroke="#ffb3d1" stroke-width="5" stroke-dasharray="9 8"/><text x="0" y="${GY+1}" text-anchor="middle" dominant-baseline="central" font-size="42" font-weight="800" fill="#ffb3d1">?</text>`}
 
 function wheel(w,label){
   const cx=CX[w],step=360/N;let spokes='',lamps='';
@@ -194,7 +201,7 @@ async function newRound(){
   items=pickItems();
   const mag=1+(Math.random()*Math.min(2,N/2)|0);
   k=mag*(Math.random()<.5?-1:1);
-  empties=shuffle([...Array(N).keys()]).slice(0,N/2).sort((a,b)=>a-b);
+  empties=shuffle([...Array(N).keys()].filter(i=>i!==START)).slice(0,N/2).sort((a,b)=>a-b);
   filled=new Set();
   const target=k*360/N;
   rot=[target-360*Math.sign(k),0];
