@@ -39,6 +39,10 @@ main{position:relative;display:flex;flex-direction:column;min-height:0}
 @keyframes no{20%,60%{transform:rotate(9deg)}40%,80%{transform:rotate(-9deg)}}
 .lamp{animation:tw 1.6s infinite alternate}
 @keyframes tw{to{opacity:.35}}
+.halo{animation:glow 1.1s infinite alternate}
+@keyframes glow{from{opacity:.35}to{opacity:1}}
+.spark{transform-box:fill-box;transform-origin:center;animation:spark 1.4s infinite alternate}
+@keyframes spark{from{transform:scale(.6) rotate(0)}to{transform:scale(1.15) rotate(45deg)}}
 .over{position:fixed;inset:0;display:none;place-items:center;background:#ffffff88;z-index:60}
 .over.show{display:grid}
 .card{background:#fff;border-radius:32px;padding:28px 32px;text-align:center;box-shadow:0 10px 0 #ffb3d1;max-width:min(92vw,520px)}
@@ -49,7 +53,7 @@ main{position:relative;display:flex;flex-direction:column;min-height:0}
 .note{font-size:14px;margin:6px 0}
 #ver{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(6px + env(safe-area-inset-bottom));font-size:13px;color:#a0789f;background:#ffffffaa;border-radius:99px;padding:2px 10px;z-index:40}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:70}
-@media (prefers-reduced-motion:reduce){.lamp,.cab.pop,.cab.no,.big{animation:none}}
+@media (prefers-reduced-motion:reduce){.halo,.spark,.lamp,.cab.pop,.cab.no,.big{animation:none}}
 </style>
 </head>
 <body>
@@ -90,7 +94,7 @@ main{position:relative;display:flex;flex-direction:column;min-height:0}
 
 <script>
 {
-const VERSION="2026.12.13-0304";
+const VERSION="2026.12.13-0307";
 const $=id=>document.getElementById(id);
 const EMOJI=['🐰','🐱','🐶','🐻','🐼','🦄','🍓','🍰','🌸','🌈','🐨','🎀','🍭','🐥','🦋','🍎','🐸','🐧','🍩','🌻','🐹','🍒'];
 const COLORS=['#ff7aa8','#ffb347','#ffd93b','#7bd389','#5ec8f2','#a68bf0','#ff9ad5','#45d6b8'];
@@ -126,6 +130,14 @@ function cabin(w,i,color,inner){
     ${mark?star(GR*.72,GY-GR*.72,20):''}
   </g></g>`;
 }
+/* 正解したゴンドラを光らせる（金色の光の輪＋きらきら） */
+function sparkle(x,y,r){return `<path class="spark" d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z" fill="#fff6a8" stroke="#ffc400" stroke-width="3"/>`}
+function shine(i){
+  const c=$(`c0-${i}`);
+  c.insertAdjacentHTML('afterbegin',`<circle class="halo" cx="0" cy="${GY}" r="${GR+8}" fill="none" stroke="#ffe066" stroke-width="16" filter="url(#blur)"/>`);
+  const ring=c.querySelector('circle:not(.halo)');ring.setAttribute('stroke','#ffd23f');ring.setAttribute('stroke-width','8');
+  c.insertAdjacentHTML('beforeend',sparkle(-GR*.78,GY-GR*.68,15)+sparkle(GR*.82,GY+GR*.55,11));
+}
 function emptyMark(){return `<circle cx="0" cy="${GY}" r="${WR-10}" fill="none" stroke="#ffb3d1" stroke-width="5" stroke-dasharray="9 8"/><text x="0" y="${GY+1}" text-anchor="middle" dominant-baseline="central" font-size="42" font-weight="800" fill="#ffb3d1">?</text>`}
 
 function wheel(w,label){
@@ -157,7 +169,7 @@ function wheel(w,label){
 function cloud(x,y,s){return `<g fill="#fff" opacity=".9" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="50" ry="24"/><ellipse cx="34" cy="-14" rx="34" ry="26"/><ellipse cx="-30" cy="-8" rx="28" ry="20"/></g>`}
 
 function draw(){
-  $('stage').innerHTML=`<defs><clipPath id="cp" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath></defs>
+  $('stage').innerHTML=`<defs><clipPath id="cp" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
   ${cloud(500,70,1)}${cloud(90,40,.7)}${cloud(930,120,.8)}${cloud(500,330,.6)}
   <path d="M-600 560 Q-350 520 -100 560 T400 560 T900 560 T1400 560 T1900 560 V700 H-600Z" fill="#9be39f"/>
   ${wheel(0,'ここに いれてね')}${wheel(1,'おてほん')}`;
@@ -254,6 +266,7 @@ function end(e){
     d.ghost.remove();d.p.classList.remove('lift');d.p.classList.add('used');
     filled.add(t);
     $(`i0-${t}`).innerHTML=content(items[t]);
+    shine(t);
     bump(`c0-${t}`,'pop');pon();
     if(filled.size===empties.length)win();
     return;
