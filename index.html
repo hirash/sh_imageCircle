@@ -21,7 +21,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #ffb3d1}
 button:focus-visible{outline:3px solid #5ec8f2;outline-offset:2px}
 .hint{text-align:center;font-weight:800;font-size:clamp(16px,2.2vw,22px);margin:4px 0 0;color:var(--ink)}
 main{position:relative;display:flex;flex-direction:column;min-height:0}
-#stage{flex:1;width:100%;min-height:0;display:block;overflow:visible}
+#stage{flex:1;width:100%;min-height:0;display:block;overflow:visible;touch-action:none}
 #tray{display:flex;justify-content:center;align-items:center;gap:clamp(12px,3vw,32px);flex-wrap:wrap;background:var(--tray);border-top:6px dashed #fff;padding:14px 16px 18px;min-height:140px}
 .piece{width:clamp(96px,12vw,124px);aspect-ratio:1;border-radius:24%;background:#fff;border:6px solid #ff9ac4;display:grid;place-items:center;font-size:clamp(56px,7vw,72px);line-height:1;box-shadow:0 6px 0 #ff8ab8;touch-action:none;transition:opacity .2s,transform .2s;overflow:hidden}
 .piece img{width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -135,7 +135,7 @@ button:disabled{opacity:.4;cursor:default}
 
 <script>
 {
-const VERSION="2026.12.13-0335";
+const VERSION="2026.12.13-1137";
 const $=id=>document.getElementById(id);
 const EMOJI=['🐰','🐱','🐶','🐻','🐼','🦄','🍓','🍰','🌸','🌈','🐨','🎀','🍭','🐥','🦋','🍎','🐸','🐧','🍩','🌻','🐹','🍒'];
 const CABIN='#ff8ab8';
@@ -204,15 +204,22 @@ function wheel(w,label){
     </g>
     <circle cx="${cx}" cy="${CY}" r="24" fill="#ff5d9e" stroke="#fff" stroke-width="6"/>
     <circle cx="${cx}" cy="${CY}" r="8" fill="#fff"/>
+    ${w===0?turnMark(cx):''}
     ${cabs}
     <rect x="${cx-95}" y="556" width="190" height="44" rx="22" fill="#fff"/>
     <text x="${cx}" y="579" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="800" fill="${w?'#5ec8f2':'#ff5d9e'}">${label}</text>
   </g>`;
 }
+function turnMark(cx){
+  const r=44,pt=a=>`${(cx+r*Math.cos(a*Math.PI/180)).toFixed(1)} ${(CY+r*Math.sin(a*Math.PI/180)).toFixed(1)}`;
+  const arc=(a,b)=>`M${pt(a)} A${r} ${r} 0 0 1 ${pt(b)}`;
+  const d=arc(200,285)+arc(20,105);
+  return `<g fill="none" stroke-linecap="round" pointer-events="none"><path d="${d}" stroke="#fff" stroke-width="11"/><path d="${d}" stroke="#a98bef" stroke-width="6" marker-end="url(#ah)"/></g>`;
+}
 function cloud(x,y,s){return `<g fill="#fff" opacity=".9" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="50" ry="24"/><ellipse cx="34" cy="-14" rx="34" ry="26"/><ellipse cx="-30" cy="-8" rx="28" ry="20"/></g>`}
 
 function draw(){
-  $('stage').innerHTML=`<defs><clipPath id="cp" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".12"/></clipPath><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+  $('stage').innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a98bef"/></marker><clipPath id="cp" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".12"/></clipPath><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
   ${cloud(500,70,1)}${cloud(90,40,.7)}${cloud(930,120,.8)}${cloud(500,330,.6)}
   <path d="M-600 560 Q-350 520 -100 560 T400 560 T900 560 T1400 560 T1900 560 V700 H-600Z" fill="#9be39f"/>
   ${wheel(0,'ここに いれてね')}${wheel(1,'おてほん')}`;
@@ -286,7 +293,7 @@ function moveGhost(x,y){const g=drag.ghost;g.style.transform=`translate(${x-drag
 
 $('tray').addEventListener('pointerdown',e=>{
   const p=e.target.closest('.piece');
-  if(!p||busy||drag||p.classList.contains('used'))return;
+  if(!p||busy||drag||turn||p.classList.contains('used'))return;
   e.preventDefault();unlock();
   const r=p.getBoundingClientRect(),g=p.cloneNode(true);
   g.classList.add('ghost');g.style.width=g.style.height=r.width+'px';
@@ -323,6 +330,34 @@ function end(e){
 }
 addEventListener('pointerup',end);
 addEventListener('pointercancel',end);
+
+/* ---------- みぎの かんらんしゃを ゆびで まわす ---------- */
+let turn=null;
+function svgPt(e){const m=$('stage').getScreenCTM().inverse();return{x:m.a*e.clientX+m.c*e.clientY+m.e,y:m.b*e.clientX+m.d*e.clientY+m.f}}
+const angOf=p=>Math.atan2(p.y-CY,p.x-CX[0])*180/Math.PI;
+$('stage').addEventListener('pointerdown',e=>{
+  if(busy||drag||turn)return;
+  const p=svgPt(e);
+  if(Math.hypot(p.x-CX[0],p.y-CY)>R+GR+30)return;
+  e.preventDefault();unlock();
+  turn={id:e.pointerId,a:angOf(p),notch:Math.round(rot[0]/(360/N))};
+});
+addEventListener('pointermove',e=>{
+  if(!turn||e.pointerId!==turn.id)return;
+  e.preventDefault();
+  const a=angOf(svgPt(e));let d=a-turn.a;
+  if(d>180)d-=360;if(d<-180)d+=360;
+  turn.a=a;rot[0]+=d;place(0);
+  const n=Math.round(rot[0]/(360/N));
+  if(n!==turn.notch){turn.notch=n;tick()}
+},{passive:false});
+function endTurn(e){
+  if(!turn||e.pointerId!==turn.id)return;
+  turn=null;
+  const step=360/N;spin(0,rot[0],Math.round(rot[0]/step)*step,220); /* いちばん ちかい いちに ぴたっと とまる */
+}
+addEventListener('pointerup',endTurn);
+addEventListener('pointercancel',endTurn);
 /* まちがえたとき：ゴンドラの うえに「おしいね」を ふわっと だす */
 function oops(i){
   const g=$(`g0-${i}`);
@@ -362,6 +397,7 @@ function osc(type,f,t,d,v,f2){
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);
   o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05);
 }
+function tick(){if(!ac)return;osc('sine',1400,ac.currentTime,.05,.07)}
 function pon(){if(!ac)return;const t=ac.currentTime;osc('sine',660,t,.18,.4,1320);osc('triangle',1320,t+.08,.25,.2)}
 /* まちがえたとき：やさしい「ぽよん」 */
 function buu(){if(!ac)return;const t=ac.currentTime;osc('sine',620,t,.22,.22,470);osc('sine',470,t+.2,.35,.2,400);osc('triangle',310,t+.2,.35,.08,270)}
