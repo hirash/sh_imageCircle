@@ -105,9 +105,10 @@ main{position:relative;display:flex;flex-direction:column;min-height:0}
 
 <script>
 {
-const VERSION="2026.12.13-0310";
+const VERSION="2026.12.13-0312";
 const $=id=>document.getElementById(id);
 const EMOJI=['🐰','🐱','🐶','🐻','🐼','🦄','🍓','🍰','🌸','🌈','🐨','🎀','🍭','🐥','🦋','🍎','🐸','🐧','🍩','🌻','🐹','🍒'];
+const CABIN='#ff8ab8';
 const COLORS=['#ff7aa8','#ffb347','#ffd93b','#7bd389','#5ec8f2','#a68bf0','#ff9ad5','#45d6b8'];
 const R=185,CY=210,CX=[750,250],REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store={get(k,d){try{const v=localStorage.getItem('kanransha-'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('kanransha-'+k,JSON.stringify(v));return true}catch{return false}}};
@@ -159,9 +160,8 @@ function wheel(w,label){
   for(let i=0;i<N*3;i++){const a=i*(360/(N*3))*Math.PI/180;lamps+=`<circle class="lamp" style="animation-delay:${(i%3)*.5}s" cx="${cx+R*Math.cos(a)}" cy="${CY+R*Math.sin(a)}" r="5" fill="${COLORS[i%COLORS.length]}"/>`}
   let cabs='';
   for(let i=0;i<N;i++){
-    const slot=w===0?mod(i+k,N):i;
     const inner=w===0&&empties.includes(i)&&!filled.has(i)?emptyMark():content(items[i]);
-    cabs+=cabin(w,i,COLORS[slot],inner);
+    cabs+=cabin(w,i,CABIN,inner); /* 枠の色は全ゴンドラ共通（位置で色を変えると左右で混乱するため） */
   }
   return `<g>
     <path d="M${cx-130} 560 L${cx} ${CY} L${cx+130} 560" fill="none" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>
